@@ -59,9 +59,9 @@ sudo bash tune.sh
    There is **no maximum cap**: very large server values are reported
    with a warning but are never lowered.
 4. The **final** value of every parameter (the best of server vs
-   script) is written to `/etc/sysctl.d/99-custom-network.conf`, so a
+   script) is written to `/etc/sysctl.d/99-zz-custom-network.conf`, so a
    reboot keeps exactly what was verified live. An existing file is
-   backed up to `99-custom-network.conf.bak` first, and the values
+   backed up to `99-zz-custom-network.conf.bak` first, and the values
    are applied live with `sysctl --system`.
 5. A full report is printed: what changed (before → after) and what
    was kept, with a short explanation per parameter.
@@ -127,7 +127,7 @@ Better or equal server values are kept. No maximum cap.
   KEPT     net.core.rmem_default = 212992  (server already >= 131072; default receive buffer)
   ...
 
-Wrote final values to /etc/sysctl.d/99-custom-network.conf
+Wrote final values to /etc/sysctl.d/99-zz-custom-network.conf
 Applied live with: sysctl --system
 ...
 Done. Changed: 19, kept: 9.
@@ -174,7 +174,7 @@ tuning is no longer needed for those values.
 ## Reboot behavior
 
 - All 28 final sysctl values are stored in
-  `/etc/sysctl.d/99-custom-network.conf`, including values that were
+  `/etc/sysctl.d/99-zz-custom-network.conf`, including values that were
   kept because the server was already better — so a reboot restores
   exactly the verified live state, not the script's targets.
 - The THP service and the systemd limit file also persist.

@@ -10,7 +10,7 @@
 #      There is NO maximum cap: very large server values are reported
 #      but never lowered.
 #   4. Writes the FINAL value of every parameter (the best of server
-#      vs script) to /etc/sysctl.d/99-custom-network.conf, so a reboot
+#      vs script) to /etc/sysctl.d/99-zz-custom-network.conf, so a reboot
 #      keeps exactly what was verified live.
 #   5. Prints a full report: changed vs kept, with before/after.
 #
@@ -38,7 +38,7 @@
 set -u
 
 DRY_RUN="${TUNE_DRY_RUN:-0}"
-SYSCTL_FILE="/etc/sysctl.d/99-custom-network.conf"
+SYSCTL_FILE="/etc/sysctl.d/99-zz-custom-network.conf"
 LIMITS_FILE="/etc/systemd/system.conf.d/99-limits.conf"
 THP_SERVICE="/etc/systemd/system/disable-thp.service"
 TARGET_NOFILE=1048576
@@ -248,6 +248,11 @@ if [ "$DRY_RUN" = "1" ]; then
     [ "$BBR_CHANGED" -eq 1 ] && say "DRY-RUN: would run: modprobe tcp_bbr (before applying BBR)"
     say "DRY-RUN: would run: sysctl --system"
 else
+    if [ -f /etc/sysctl.d/99-custom-network.conf ]; then
+        cp -a /etc/sysctl.d/99-custom-network.conf /etc/sysctl.d/99-custom-network.conf.bak
+        rm -f /etc/sysctl.d/99-custom-network.conf
+        say "Migrated old /etc/sysctl.d/99-custom-network.conf (backup kept)"
+    fi
     if [ -f "$SYSCTL_FILE" ]; then
         cp -a "$SYSCTL_FILE" "${SYSCTL_FILE}.bak"
         say "Backed up existing $SYSCTL_FILE to ${SYSCTL_FILE}.bak"
@@ -335,9 +340,11 @@ for svc in snapd multipathd; do
         say "  KEPT     $svc not present, nothing to do"
     elif [ "$DRY_RUN" = "1" ]; then
         say "  CHANGED  $svc present -> would disable it (dry-run)"
-    else
+    elif systemctl is-enabled "$svc" >/dev/null 2>&1 || systemctl is-active --quiet "$svc" 2>/dev/null; then
         systemctl disable --now "$svc" 2>/dev/null || true
         say "  CHANGED  $svc disabled"
+    else
+        say "  KEPT     $svc already disabled"
     fi
 done
 say ""
